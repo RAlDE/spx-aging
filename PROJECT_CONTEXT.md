@@ -1,10 +1,18 @@
-## PENDÊNCIA APROVADA — próximo release: ícone AG
+## ATUALIZAÇÃO 16/12/2026 — v0.1.1, Return Single e ícone AG
+
+- **Nova evidência:** no rastreio de um BR Return há `Retorno_Recebido_LMHub` + `Single` em 13/12/2026 às **04:15:24**, com mensagem `Pedido em devolução`. `Missing` e atribuições posteriores não devem alterar a idade.
+- **Regra:** primeiro `LMHub_Recebido Single` para normal; para BR com retorno Single na mesma estação, primeiro `Retorno_Recebido_LMHub Single`, ignorando Single Forward antigo e recebimentos Return posteriores. API pode vir com status 10 + `Pedido em devolução` + `tags:['Single']`; status 10 isolado é insuficiente. Exigir station_id configurado e carimbo válido.
+- **Painel:** mostra `Concluído · Retorno` quando usa Single Return, sem alterar cidade/cópia/consulta. Sem escrita, cookies ou novos endpoints.
+- **Ícone AG:** implementado no Loader 1.0.1, arquivos PNG em extension/. Uma atualização remota do módulo não altera ícones do carregador já instalado; atualizar a pasta local e recarregar Chrome.
+- **43 testes locais aprovados** (29 existentes atualizados e 14 novos). **Ainda requer validação real SPX.** Somente spx-aging alterado, nenhum outro repositório.
+
+## ÍCONE AG — IMPLEMENTADO NO LOADER 1.0.1 (HISTÓRICO DA SOLICITAÇÃO)
 
 - **Solicitação do usuário:** na próxima atualização do SPX AGING, substituir o ícone atual do Chrome/Edge por um ícone simples com as letras **AG** (usar maiúsculas como padrão, alto contraste e legível em 16/48/128 px).
 - **Momento:** adicionar na próxima atualização, sem criar uma versão de funcionalidade agora apenas por isso.
 - **Implementação:** gerar os arquivos de ícone (PNG nos tamanhos Chrome/Edge) dentro de `extension/`, configurar `icons` e `action.default_icon` em `extension/manifest.json`. Preservar consulta, cálculo de aging, interface, catálogo e demais extensões.
 - **Atenção:** o ícone é parte do **loader instalado localmente**; atualizar apenas `modules/aging/module.js` via GitHub NÃO altera o ícone no Chrome. A próxima distribuição do loader deve incluir os arquivos e manifesto atualizados; orientar substituir/recarregar a pasta da extensão no Chrome/Edge.
-- **Estado:** requisito registrado, ainda não implementado. Loader 1.0.0 / módulo 0.1.0 mantidos.
+- **Estado:** implementado no Loader 1.0.1, com PNG 16/48/128 e manifest; atualização local necessária.
 
 # PROJECT_CONTEXT — SPX AGING v0.1.0
 

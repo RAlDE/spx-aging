@@ -1,8 +1,8 @@
-// SPX-AGING-MODULE:0.1.0
-/* SPX-AGING-CORE:0.1.0 — regras puras, sem chamadas de rede. */
+// SPX-AGING-MODULE:0.1.1
+/* SPX-AGING-CORE:0.1.1 — regras puras, sem chamadas de rede. */
 (() => {
   'use strict';
-  const VERSION = '0.1.0';
+  const VERSION = '0.1.1';
   const VERSION_KEY = '__SPX_AGING_CORE__';
   if (globalThis[VERSION_KEY]?.version === VERSION) return;
 
@@ -89,6 +89,20 @@
       msg === 'parcel_arrived_at_last_mile_hub_for_delivery';
   }
 
+
+  // Return Single pode ter status 10 e mensagem exata de devolução;
+  // 10 isolado não confirma recebimento. Hub e Single são validados à parte.
+  function isReturnHubReceipt(node) {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) return false;
+    const keys=['status_name','state_name','event_name','event_code',
+      'status_desc','status_description','title','state','status'];
+    const states=keys.map(key=>normalize(node[key])).filter(Boolean);
+    if(states.some(x=>RECEIVED_STATES.has(x)))return false;
+    if(states.some(x=>RETURN_STATES.has(x)))return true;
+    return String(node.status??'').trim()==='10' &&
+      normalize(node.message).replace(/_+$/,'')==='pedido_em_devolucao';
+  }
+
   function isSingle(node) {
     const tags = Array.isArray(node?.tags) ? node.tags : [];
     const values = [...tags, node?.tag, node?.scan_type, node?.receive_type, node?.scan_mode];
@@ -105,15 +119,21 @@
   }
 
   function firstHubSingle(tracking, stationId = '5459') {
-    const nodes = flattenTracking(tracking);
-    const receipts = nodes.filter(node =>
-      isNormalHubReceipt(node) && isSingle(node) && matchesHub(node, stationId)
-    ).map(node => ({timestamp: eventTimestamp(node), eventId: String(node?.id ?? '')}))
-      .filter(row => row.timestamp > 0)
-      .sort((a, b) => a.timestamp - b.timestamp);
-    if (!receipts.length) return null;
-    // Retorna o primeiro de TODO o histórico da estação, não o último do dia.
-    return {...receipts[0], matchingReceipts: receipts.length};
+    const forward=[],returning=[];
+    for(const node of flattenTracking(tracking)){
+      if(!isSingle(node)||!matchesHub(node,stationId))continue;
+      const timestamp=eventTimestamp(node);
+      if(!timestamp)continue;
+      const item={timestamp,eventId:String(node?.id??'')};
+      if(isReturnHubReceipt(node))returning.push(item);
+      else if(isNormalHubReceipt(node))forward.push(item);
+    }
+    // No Return, não herdar a entrada Forward antiga do mesmo BR.
+    const receiptType=returning.length?'return':'normal';
+    const receipts=returning.length?returning:forward;
+    if(!receipts.length)return null;
+    receipts.sort((a,b)=>a.timestamp-b.timestamp||a.eventId.localeCompare(b.eventId));
+    return {...receipts[0],receiptType,matchingReceipts:receipts.length};
   }
 
   function agingFrom(timestamp, nowMs = Date.now()) {
@@ -164,18 +184,18 @@
   }
 
   const api = Object.freeze({version: VERSION, normalize, parseBRs, routeTimestamp, eventTimestamp,
-    flattenTracking, isNormalHubReceipt, isSingle, matchesHub, firstHubSingle,
+    flattenTracking, isNormalHubReceipt, isReturnHubReceipt, isSingle, matchesHub, firstHubSingle,
     agingFrom, formatReceived, buyerCity, copyTSV});
   globalThis[VERSION_KEY] = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
 
-/* SPX-AGING:0.1.0 — interface interna ao SPX, somente consultas GET. */
+/* SPX-AGING:0.1.1 — interface interna ao SPX, somente consultas GET. */
 (() => {
   'use strict';
   const EXISTING_KEY = '__SPX_AGING_PANEL__';
   const C = globalThis.__SPX_AGING_CORE__;
-  if (!C || C.version !== '0.1.0') {
+  if (!C || C.version !== '0.1.1') {
     console.warn('[SPX-AGING] Módulo core indisponível ou incompatível.');
     return;
   }
@@ -214,9 +234,9 @@
       @media(max-width:700px){.tools{grid-template-columns:1fr}th,td{font-size:10px;padding:6px}}
     </style>
     <div class="shell" id="shell">
-      <header id="drag"><b>SPX AGING</b><small>v0.1.0</small><span class="grow"></span><button id="collapse" title="Minimizar">−</button><button id="hide" title="Ocultar">×</button></header>
+      <header id="drag"><b>SPX AGING</b><small>v0.1.1</small><span class="grow"></span><button id="collapse" title="Minimizar">−</button><button id="hide" title="Ocultar">×</button></header>
       <div class="main">
-        <div class="hint">Cole os BRs. O aging começa no <b>primeiro LMHub_Recebido · Single</b> do Hub escolhido — não no segundo recebimento do dia.</div>
+        <div class="hint">Cole os BRs. O aging começa no <b>primeiro Single</b> do Hub escolhido (normal ou retorno) — não no segundo recebimento do dia.</div>
         <textarea id="brs" placeholder="BR261234567890A&#10;BR261234567890B&#10;..." spellcheck="false" aria-label="Lista de BRs"></textarea>
         <div class="tools">
           <div><label for="hub">ID do LM Hub</label><input id="hub" type="text" value="5459" inputmode="numeric" maxlength="9" title="Estação do recebimento: 5459 para Itajaí/Espinheiros" /></div>
@@ -268,7 +288,8 @@
     t[1].textContent = C.formatReceived(row.timestamp) || '—';
     t[2].textContent = C.agingFrom(row.timestamp, NOW()) || '—';
     t[3].textContent = row.city || '—';
-    t[4].textContent = row.status || 'Pendente';
+    t[4].textContent = row.status === 'Concluído' && row.receiptType === 'return'
+      ? 'Concluído · Retorno' : (row.status || 'Pendente');
     t[4].className = row.status === 'Concluído' ? 'ok' : row.status === 'Sem Single no Hub' ? 'warn' : row.status === 'Pendente' ? 'muted' : 'error';
   }
   function filterResults() {
@@ -314,6 +335,7 @@
     if (!Array.isArray(list))throw new QueryError('Rastreio sem lista de eventos');
     const first=C.firstHubSingle(tracking,stationId);
     row.timestamp=first?.timestamp||0;
+    row.receiptType=first?.receiptType||'';
     row.matchingReceipts=first?.matchingReceipts||0;
     row.status=first?'Concluído':'Sem Single no Hub';
     // Cidade opcional e não interfere no cálculo do aging.
@@ -386,7 +408,7 @@
   $('clear').addEventListener('click',()=>{state.rows=[];state.done=0;state.noReceipt=0;state.cityCount=0;$('brs').value='';$('filter').value='';$('rows').replaceChildren();renderStats();setFeedback('Dados locais limpos.');$('copy').disabled=true;});
   $('collapse').addEventListener('click',()=>{const collapsed=$('shell').classList.toggle('collapsed');$('collapse').textContent=collapsed?'+':'−';});
   $('hide').addEventListener('click',()=>{host.style.display='none';});
-  globalThis[EXISTING_KEY]={open(){host.style.display='block';$('shell').classList.remove('collapsed');$('collapse').textContent='−';},version:'0.1.0'};
+  globalThis[EXISTING_KEY]={open(){host.style.display='block';$('shell').classList.remove('collapsed');$('collapse').textContent='−';},version:'0.1.1'};
   // Evita mover a caixa além da tela e preserva os campos dos outros módulos.
   let drag=null;
   $('drag').addEventListener('pointerdown',event=>{

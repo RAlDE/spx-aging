@@ -1,7 +1,7 @@
-/* SPX-AGING-CORE:0.1.0 — regras puras, sem chamadas de rede. */
+/* SPX-AGING-CORE:0.1.1 — regras puras, sem chamadas de rede. */
 (() => {
   'use strict';
-  const VERSION = '0.1.0';
+  const VERSION = '0.1.1';
   const VERSION_KEY = '__SPX_AGING_CORE__';
   if (globalThis[VERSION_KEY]?.version === VERSION) return;
 
@@ -88,6 +88,20 @@
       msg === 'parcel_arrived_at_last_mile_hub_for_delivery';
   }
 
+
+  // Return Single pode ter status 10 e mensagem exata de devolução;
+  // 10 isolado não confirma recebimento. Hub e Single são validados à parte.
+  function isReturnHubReceipt(node) {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) return false;
+    const keys=['status_name','state_name','event_name','event_code',
+      'status_desc','status_description','title','state','status'];
+    const states=keys.map(key=>normalize(node[key])).filter(Boolean);
+    if(states.some(x=>RECEIVED_STATES.has(x)))return false;
+    if(states.some(x=>RETURN_STATES.has(x)))return true;
+    return String(node.status??'').trim()==='10' &&
+      normalize(node.message).replace(/_+$/,'')==='pedido_em_devolucao';
+  }
+
   function isSingle(node) {
     const tags = Array.isArray(node?.tags) ? node.tags : [];
     const values = [...tags, node?.tag, node?.scan_type, node?.receive_type, node?.scan_mode];
@@ -104,15 +118,21 @@
   }
 
   function firstHubSingle(tracking, stationId = '5459') {
-    const nodes = flattenTracking(tracking);
-    const receipts = nodes.filter(node =>
-      isNormalHubReceipt(node) && isSingle(node) && matchesHub(node, stationId)
-    ).map(node => ({timestamp: eventTimestamp(node), eventId: String(node?.id ?? '')}))
-      .filter(row => row.timestamp > 0)
-      .sort((a, b) => a.timestamp - b.timestamp);
-    if (!receipts.length) return null;
-    // Retorna o primeiro de TODO o histórico da estação, não o último do dia.
-    return {...receipts[0], matchingReceipts: receipts.length};
+    const forward=[],returning=[];
+    for(const node of flattenTracking(tracking)){
+      if(!isSingle(node)||!matchesHub(node,stationId))continue;
+      const timestamp=eventTimestamp(node);
+      if(!timestamp)continue;
+      const item={timestamp,eventId:String(node?.id??'')};
+      if(isReturnHubReceipt(node))returning.push(item);
+      else if(isNormalHubReceipt(node))forward.push(item);
+    }
+    // No Return, não herdar a entrada Forward antiga do mesmo BR.
+    const receiptType=returning.length?'return':'normal';
+    const receipts=returning.length?returning:forward;
+    if(!receipts.length)return null;
+    receipts.sort((a,b)=>a.timestamp-b.timestamp||a.eventId.localeCompare(b.eventId));
+    return {...receipts[0],receiptType,matchingReceipts:receipts.length};
   }
 
   function agingFrom(timestamp, nowMs = Date.now()) {
@@ -163,7 +183,7 @@
   }
 
   const api = Object.freeze({version: VERSION, normalize, parseBRs, routeTimestamp, eventTimestamp,
-    flattenTracking, isNormalHubReceipt, isSingle, matchesHub, firstHubSingle,
+    flattenTracking, isNormalHubReceipt, isReturnHubReceipt, isSingle, matchesHub, firstHubSingle,
     agingFrom, formatReceived, buyerCity, copyTSV});
   globalThis[VERSION_KEY] = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

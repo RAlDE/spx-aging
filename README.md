@@ -1,4 +1,4 @@
-# SPX AGING — Módulo 0.1.0 / Loader 1.0.0
+# SPX AGING — Módulo 0.1.1 / Loader 1.0.1
 
 Pesquisa de BRs em lote para calcular a idade desde o primeiro recebimento LMHub_Recebido com marcador Single no Hub escolhido, sem reiniciar o aging em recebimentos posteriores. Projeto independente de SPX-DV, SPX OnHold e demais extensões.
 
@@ -43,3 +43,12 @@ Em 16/12/2026, 29/29 testes locais das regras do core foram aprovados (primeiro 
 - PROJECT_CONTEXT.md e CHANGELOG.md — decisões e registro das alterações.
 
 Antes de qualquer mudança, conferir o handoff PROJECT_CONTEXT.md, as versões em catalog.json, módulo e os demais projetos relacionados.
+
+## Novidade 0.1.1: Return e ícone AG
+
+- Aceita o primeiro `Retorno_Recebido_LMHub · Single` de um BR de retorno no Hub escolhido, sem usar recebimentos posteriores. Exemplo da captura: 13/12/2026 às 04:15:24.
+- Se houver um Single Forward antigo e um Single Return no mesmo BR, prioriza o primeiro Return para calcular a idade desse fluxo. Se não houver Return Single, preserva a regra Forward existente.
+- Somente código 10 não identifica o evento: exigir também `Pedido em devolução` ou estado de retorno explícito, tag Single e station_id correto.
+- Mostra `Concluído · Retorno` no painel. Cidade, lotes, cópia e endpoints não mudaram.
+- O Loader 1.0.1 inclui ícone `AG` (16/48/128 pixels). Para refletir o ícone no Chrome, substitua os arquivos locais da pasta extension e recarregue a extensão em `chrome://extensions`; o módulo segue atualizado remotamente.
+- Foram adicionados 14 testes de Return aos 29 testes anteriores (43 no total); validação real no SPX ainda pendente.

@@ -1,4 +1,4 @@
-// SPX AGING Loader v1.0.0. O GitHub recebe apenas consultas do catálogo/código, nunca os BRs.
+// SPX AGING Loader v1.0.1. O GitHub recebe apenas consultas do catálogo/código, nunca os BRs.
 'use strict';
 const REPO='RAlDE/spx-aging';
 const PREFIX='https://raw.githubusercontent.com/'+REPO+'/';

@@ -1,5 +1,12 @@
 # CHANGELOG — SPX AGING
 
+## 0.1.1 / Loader 1.0.1 — 16/12/2026
+
+- Primeiro Single Return reconhecido pelo status de retorno ou mensagem comprovada, sem contar Missing, Mass ou outro Hub.
+- Se BR possuir histórico normal e Return, usa primeiro Return do mesmo Hub; mostra indicador `Concluído · Retorno`.
+- Ícone AG adicionado ao carregador nas dimensões 16/48/128 pixels; atualização local da pasta necessária.
+- 43 testes locais passaram; validação SPX real pendente.
+
 ## Módulo 0.1.0 — 16/12/2026
 - Pesquisa em lote para até 2000 BRs únicos; primeiro LMHub_Recebido Single da estação.
 - Aging em dias, horas, minutos; cidade explícita opcional; cópia TSV.

@@ -1,9 +1,9 @@
-/* SPX-AGING:0.1.0 — interface interna ao SPX, somente consultas GET. */
+/* SPX-AGING:0.1.1 — interface interna ao SPX, somente consultas GET. */
 (() => {
   'use strict';
   const EXISTING_KEY = '__SPX_AGING_PANEL__';
   const C = globalThis.__SPX_AGING_CORE__;
-  if (!C || C.version !== '0.1.0') {
+  if (!C || C.version !== '0.1.1') {
     console.warn('[SPX-AGING] Módulo core indisponível ou incompatível.');
     return;
   }
@@ -42,9 +42,9 @@
       @media(max-width:700px){.tools{grid-template-columns:1fr}th,td{font-size:10px;padding:6px}}
     </style>
     <div class="shell" id="shell">
-      <header id="drag"><b>SPX AGING</b><small>v0.1.0</small><span class="grow"></span><button id="collapse" title="Minimizar">−</button><button id="hide" title="Ocultar">×</button></header>
+      <header id="drag"><b>SPX AGING</b><small>v0.1.1</small><span class="grow"></span><button id="collapse" title="Minimizar">−</button><button id="hide" title="Ocultar">×</button></header>
       <div class="main">
-        <div class="hint">Cole os BRs. O aging começa no <b>primeiro LMHub_Recebido · Single</b> do Hub escolhido — não no segundo recebimento do dia.</div>
+        <div class="hint">Cole os BRs. O aging começa no <b>primeiro Single</b> do Hub escolhido (normal ou retorno) — não no segundo recebimento do dia.</div>
         <textarea id="brs" placeholder="BR261234567890A&#10;BR261234567890B&#10;..." spellcheck="false" aria-label="Lista de BRs"></textarea>
         <div class="tools">
           <div><label for="hub">ID do LM Hub</label><input id="hub" type="text" value="5459" inputmode="numeric" maxlength="9" title="Estação do recebimento: 5459 para Itajaí/Espinheiros" /></div>
@@ -96,7 +96,8 @@
     t[1].textContent = C.formatReceived(row.timestamp) || '—';
     t[2].textContent = C.agingFrom(row.timestamp, NOW()) || '—';
     t[3].textContent = row.city || '—';
-    t[4].textContent = row.status || 'Pendente';
+    t[4].textContent = row.status === 'Concluído' && row.receiptType === 'return'
+      ? 'Concluído · Retorno' : (row.status || 'Pendente');
     t[4].className = row.status === 'Concluído' ? 'ok' : row.status === 'Sem Single no Hub' ? 'warn' : row.status === 'Pendente' ? 'muted' : 'error';
   }
   function filterResults() {
@@ -142,6 +143,7 @@
     if (!Array.isArray(list))throw new QueryError('Rastreio sem lista de eventos');
     const first=C.firstHubSingle(tracking,stationId);
     row.timestamp=first?.timestamp||0;
+    row.receiptType=first?.receiptType||'';
     row.matchingReceipts=first?.matchingReceipts||0;
     row.status=first?'Concluído':'Sem Single no Hub';
     // Cidade opcional e não interfere no cálculo do aging.
@@ -214,7 +216,7 @@
   $('clear').addEventListener('click',()=>{state.rows=[];state.done=0;state.noReceipt=0;state.cityCount=0;$('brs').value='';$('filter').value='';$('rows').replaceChildren();renderStats();setFeedback('Dados locais limpos.');$('copy').disabled=true;});
   $('collapse').addEventListener('click',()=>{const collapsed=$('shell').classList.toggle('collapsed');$('collapse').textContent=collapsed?'+':'−';});
   $('hide').addEventListener('click',()=>{host.style.display='none';});
-  globalThis[EXISTING_KEY]={open(){host.style.display='block';$('shell').classList.remove('collapsed');$('collapse').textContent='−';},version:'0.1.0'};
+  globalThis[EXISTING_KEY]={open(){host.style.display='block';$('shell').classList.remove('collapsed');$('collapse').textContent='−';},version:'0.1.1'};
   // Evita mover a caixa além da tela e preserva os campos dos outros módulos.
   let drag=null;
   $('drag').addEventListener('pointerdown',event=>{
