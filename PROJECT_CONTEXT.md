@@ -1,3 +1,11 @@
+## PENDÊNCIA APROVADA — próximo release: ícone AG
+
+- **Solicitação do usuário:** na próxima atualização do SPX AGING, substituir o ícone atual do Chrome/Edge por um ícone simples com as letras **AG** (usar maiúsculas como padrão, alto contraste e legível em 16/48/128 px).
+- **Momento:** adicionar na próxima atualização, sem criar uma versão de funcionalidade agora apenas por isso.
+- **Implementação:** gerar os arquivos de ícone (PNG nos tamanhos Chrome/Edge) dentro de `extension/`, configurar `icons` e `action.default_icon` em `extension/manifest.json`. Preservar consulta, cálculo de aging, interface, catálogo e demais extensões.
+- **Atenção:** o ícone é parte do **loader instalado localmente**; atualizar apenas `modules/aging/module.js` via GitHub NÃO altera o ícone no Chrome. A próxima distribuição do loader deve incluir os arquivos e manifesto atualizados; orientar substituir/recarregar a pasta da extensão no Chrome/Edge.
+- **Estado:** requisito registrado, ainda não implementado. Loader 1.0.0 / módulo 0.1.0 mantidos.
+
 # PROJECT_CONTEXT — SPX AGING v0.1.0
 
 **Novo projeto:** RAlDE/spx-aging (repositório criado em 16/12/2026). Independente de SPX-DV, SPX-OnHold, SPX-CIDADES, SPX-TO, SPX-SKU e demais extensões. Não alterar nenhum desses.
