@@ -1,0 +1,20 @@
+# PROJECT_CONTEXT — SPX AGING v0.1.0
+
+**Novo projeto:** RAlDE/spx-aging (repositório criado em 16/12/2026). Independente de SPX-DV, SPX-OnHold, SPX-CIDADES, SPX-TO, SPX-SKU e demais extensões. Não alterar nenhum desses.
+
+**Pedido do usuário em 16/12/2026:** pesquisa em lote de vários BRs. Para cada BR, o aging deve partir do primeiro evento `LMHub_Recebido` com marcador `Single` no hub, ignorando outro recebimento mais tarde no mesmo dia. Exibir a idade em **dias e horas** (o piloto também mostra minutos), **cidade quando possível**, com layout preto/cabeçalho laranja/caixa móvel e cópia para planilha.
+
+**Evidência primária:** screenshot em 16/12/2026: `LMHub_Recebido Single` às **09:23:34** seguido de outro `LMHub_Recebido Single` às **13:55:30**. Usar o das 09:23:34. Status codificado da API **não foi fornecido na imagem**, por isso não inventar status numérico. Fonte de consulta a validar: `tracking_info`, cuja estrutura de `timestamp`, `message`, `station_id`, `station_name` e `tags:["Single"]` já é conhecida de outras investigações RAlDE. Há status 10 e Single no fluxo Return, mas ele pode ser `Retorno_Recebido_LMHub`: a lógica distingue por mensagem/nome, não pelo código 10 isoladamente.
+
+**Conceito operacional da primeira versão:** procurar o primeiro recebimento do tipo Single em todo o histórico disponível do **LM Hub selecionado** (padrão station_id 5459). Se o BR passou por outros hubs ou retornou em outro ciclo, o piloto **não reinicia o aging**: o usuário pediu primeiro recebimento, não o último. Se a intenção futura for aging apenas do ciclo atual, tratar como requisito separado e validar com exemplos, sem mudar silenciosamente.
+
+**Fontes revisadas:** RAlDE/spx-dv PROJECT_CONTEXT/PROJECT_MASTER_CONTEXT e módulo (rastreamento, limites da fonte de recebimento); RAlDE/spx-onhold PROJECT_CONTEXT e módulo (coleta de tracking_info, status e interface preta/laranja); RAlDE/SPX-CIDADES PROJECT_CONTEXT/README e módulo (cidade não é necessariamente obtida diretamente; não inferir cidade do comprador a partir do CEP do vendedor); RAlDE/SPX-TO PROJECT_CONTEXT (lote, interface móvel). Repositórios da conta RAlDE conferidos: spx-dv, spx-onhold, spx-delete-orders, spx-confirm, spx-sku, spx-erros-etiquetagem, SPX-CIDADES, SPX-TO.
+
+**Arquitetura do piloto:** MV3 `manifest.json` + `background.js` (scripting only on user click in SPX) + `aging-core.js` (funções puras) + `aging.js` (painel). Não abre página fora do SPX. GET tracking_info por BR e GET trade_info para cidade opcional. Estação configurável, padrão 5459. Sem cookies diretos, sem POST, sem exportação remota e sem dados de BRs salvos após recarregar.
+
+**Limites:** até 2000 BRs únicos, máximo 4 workers, pequena pausa, sem retry e para em 401/403/429; não contornar limitações do SPX. City: só campos textuais explícitos de buyer/recipient se já forem expostos; não inventar ou geolocalizar comprador. A ausência de campo de cidade não afeta idade.
+
+**Testes locais (16/12/2026):** `node tests/aging-core.test.js`: **29/29 aprovados** — inclui Single primeiro do dia/primeiro de todo o histórico, station_id, exclui Return, ignora Mass, cronologia, fuso, cidade explícita e cópia. `node --check` aprovado em `aging.js`, `aging-core.js`, `background.js`; `manifest.json` validado como JSON. **Pendente:** piloto no SPX real; verificar estrutura exata do evento e cobertura da cidade; validar a versão 0.1.0 no SPX real e manter o carregador remoto pelo Git. Não declarar extensão operacional validada antes da confirmação do usuário.
+## Publicação inicial — GitHub em 16/12/2026
+
+Novo repositório RAlDE/spx-aging. Loader v1.0.0 em extension/ e módulo v0.1.0 em modules/aging/module.js; catálogo e módulo são baixados fixados no mesmo SHA de commit. Clicar no AGING abre a caixa dentro de qualquer página SPX; o carregador usa a API oficial chrome.userScripts, que requer Permitir scripts de usuário. A implementação mantém os GET existentes do piloto e os testes locais de seleção de primeiro Single. Sem mudanças em outros repositórios. Teste real no navegador SPX ainda pendente.

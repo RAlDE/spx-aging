@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "SPX AGING Loader",
+  "short_name": "AGING",
+  "version": "1.0.0",
+  "minimum_chrome_version": "138",
+  "description": "Consulta em lote do aging pelo primeiro Single no LM Hub; atualização pelo GitHub.",
+  "permissions": [
+    "userScripts"
+  ],
+  "host_permissions": [
+    "https://spx.shopee.com.br/*",
+    "https://api.github.com/*",
+    "https://raw.githubusercontent.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "SPX AGING — abrir painel"
+  }
+}

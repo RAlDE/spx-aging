@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "SPX-AGING",
+  "loaderVersion": "1.0.0",
+  "module": {
+    "id": "aging",
+    "enabled": true,
+    "version": "0.1.0",
+    "path": "modules/aging/module.js",
+    "matches": [
+      "https://spx.shopee.com.br/*"
+    ]
+  }
+}
