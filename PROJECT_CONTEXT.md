@@ -1,3 +1,9 @@
+## Validação do operador — SPX AGING 0.1.2
+
+- Em 16/12/2026, após publicação da ordenação decrescente, o usuário confirmou expressamente **“deu boa meu rei”**. Essa validação real se refere à ordenação do aging na experiência operacional da extensão (maior para menor), objetivo do último ajuste.
+- Não confundir essa confirmação pontual com auditoria completa do endpoint de cidade, todas as variantes de Single/Return, todos os limites de 2.000 BRs ou atualização de carregador/ícone em vários PCs; esses itens não foram comprovados nesta mensagem.
+- Referência: módulo **0.1.2**, carregador **1.0.1**, **55 testes locais** anteriores, código preservado. Confirmado pelo operador no SPX real; registrado apenas na documentação, sem alteração de versão ou implementação.
+
 ## UPDATE 16/12/2026 — SPX AGING 0.1.2, aging decrescente na tela e na cópia
 
 - Pedido do usuário: após colar e pesquisar vários BRs, ordenar as idades no Hub do maior aging para o menor (`2d > 1d > 1h`), **também no conteúdo copiado para planilha**.
