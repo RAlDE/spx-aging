@@ -53,4 +53,24 @@ check('Return sozinho em outro Hub é ignorado',()=>assert.equal(C.firstHubSingl
 check('Missing não conta como recebimento',()=>assert.equal(C.firstHubSingle(wrap(single(rt,{status:999,message:'Order marked as missing'}))),null));
 check('primeiro Return entre dois dias',()=>assert.equal(C.firstHubSingle(wrap(ret(rt+86400),ret(rt))).timestamp,rt));
 check('aging do retorno pelo primeiro Single',()=>assert.equal(C.agingFrom(rt,(rt+3*86400+7*3600)*1000),'3d 7h 0min'));
+
+const base=time('2026-12-16T20:00:00-03:00');
+const now=(base+60)*1000;
+const entries=[
+  {br:'BR1H',timestamp:base-3600,city:'Penha'},
+  {br:'BR2D',timestamp:base-2*86400,city:'Itajaí'},
+  {br:'BR1D',timestamp:base-86400,city:'Navegantes'}
+];
+check('ordem decrescente 2d > 1d > 1h',()=>assert.deepEqual(C.sortByAging(entries,now).map(r=>r.br),['BR2D','BR1D','BR1H']));
+check('copy TSV em aging decrescente',()=>assert.deepEqual(C.copyTSV(entries,now).split('\n').map(row=>row.split('\t')[0]),['BR2D','BR1D','BR1H']));
+check('copy mantém cidade vinculada ao BR',()=>{const v=C.copyTSV(entries,now).split('\n');assert.equal(v[0].split('\t')[2],'Itajaí');assert.equal(v[1].split('\t')[2],'Navegantes');assert.equal(v[2].split('\t')[2],'Penha');});
+check('aging copia valores numericamente corretos',()=>{const a=C.copyTSV(entries,now).split('\n');assert.deepEqual(a.map(v=>v.split('\t')[1]),['2d 0h 1min','1d 0h 1min','0d 1h 1min']);});
+check('ordem de input original preservada',()=>{const before=entries.map(r=>r.br);C.sortByAging(entries,now);C.copyTSV(entries,now);assert.deepEqual(entries.map(r=>r.br),before);});
+check('sem timestamp fica no fim',()=>{const e=[{br:'EMPTY',timestamp:0},entries[0],entries[1]];assert.deepEqual(C.sortByAging(e,now).map(r=>r.br),['BR2D','BR1H','EMPTY']);});
+check('erros e pendentes ficam abaixo de idades conhecidas',()=>{const e=[{br:'ERROR',status:'Erro',timestamp:0},entries[2],{br:'PEND',status:'Pendente',timestamp:0}];assert.deepEqual(C.sortByAging(e,now).map(r=>r.br),['BR1D','ERROR','PEND']);});
+check('datas futuras ficam após idades válidas',()=>{const e=[{br:'FUTURE',timestamp:base+3600},entries[0]];assert.deepEqual(C.sortByAging(e,now).map(r=>r.br),['BR1H','FUTURE']);});
+check('timestamps iguais mantêm a ordem colada',()=>{const e=[{br:'B',timestamp:base-3600},{br:'A',timestamp:base-3600}];assert.deepEqual(C.sortByAging(e,now).map(r=>r.br),['B','A']);});
+check('sem timestamp mantém a ordem colada',()=>{const e=[{br:'B',timestamp:0},{br:'A',timestamp:null}];assert.deepEqual(C.sortByAging(e,now).map(r=>r.br),['B','A']);});
+check('não apaga nem cria BRs',()=>{const e=[...entries,{br:'NONE',timestamp:0}];const result=C.sortByAging(e,now);assert.equal(result.length,e.length);assert.deepEqual([...result].map(r=>r.br).sort(),e.map(r=>r.br).sort());});
+check('vazio é válido',()=>assert.deepEqual(C.sortByAging([],now),[]));
 console.log(tests+' testes aprovados');

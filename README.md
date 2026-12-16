@@ -52,3 +52,7 @@ Antes de qualquer mudança, conferir o handoff PROJECT_CONTEXT.md, as versões e
 - Mostra `Concluído · Retorno` no painel. Cidade, lotes, cópia e endpoints não mudaram.
 - O Loader 1.0.1 inclui ícone `AG` (16/48/128 pixels). Para refletir o ícone no Chrome, substitua os arquivos locais da pasta extension e recarregue a extensão em `chrome://extensions`; o módulo segue atualizado remotamente.
 - Foram adicionados 14 testes de Return aos 29 testes anteriores (43 no total); validação real no SPX ainda pendente.
+
+## 0.1.2 — maior aging primeiro
+
+A tabela do resultado e o botão **Copiar BR + Aging + Cidade** agora ordenam do **mais antigo ao mais novo** (ex.: 2d, 1d, 1h), independentemente da ordem em que os BRs foram colados. A ordenação usa o timestamp original do primeiro Single, não o texto formatado. Sem data, erros e pendentes ficam no fim, mantendo sua ordem de entrada. Em empates, mantém a ordem colada. A exibição é reordenada ao fim da pesquisa para preservar o desempenho com lotes grandes; a cópia é ordenada mesmo durante pesquisa parcial. Nenhuma mudança no endpoint, deduplicação, seleção de Single, cálculo de Return, cidade ou ícone AG. Módulo 0.1.2, Loader permanece 1.0.1; **não precisa baixar novo ZIP para atualizar o módulo**: recarregue a página SPX após a próxima verificação do GitHub.

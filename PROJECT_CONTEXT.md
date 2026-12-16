@@ -1,3 +1,11 @@
+## UPDATE 16/12/2026 — SPX AGING 0.1.2, aging decrescente na tela e na cópia
+
+- Pedido do usuário: após colar e pesquisar vários BRs, ordenar as idades no Hub do maior aging para o menor (`2d > 1d > 1h`), **também no conteúdo copiado para planilha**.
+- Regra implementada em `sortByAging(rows, nowMs)` no core: ordenar por timestamp válido do primeiro Single ascendente (mais antigo primeiro), sem converter/ordenar texto formatado; futuro/sem timestamp no fim; empates e sem resultado estáveis na ordem original. Não mutar `state.rows` nem perder vínculo BR/cidade.
+- No painel: ordenar as linhas físicas DOM **uma vez ao concluir/parar pesquisa**, evitando milhares de reorganizações em lote. Cópia TSV ordena diretamente pelo helper, incluindo resultados parciais; segue **BR, Aging, Cidade**, sem cabeçalho.
+- Módulo **0.1.2** no catálogo e no combinado `modules/aging/module.js`; loader **1.0.1** e ícones AG sem alterações. Atualização remota via GitHub, recarregar aba SPX para pegar novo script. Não modificar extensões vizinhas.
+- 55 verificações locais aprovadas (43 anteriores + 12 novas). Validação real SPX pendente.
+
 ## ATUALIZAÇÃO 16/12/2026 — v0.1.1, Return Single e ícone AG
 
 - **Nova evidência:** no rastreio de um BR Return há `Retorno_Recebido_LMHub` + `Single` em 13/12/2026 às **04:15:24**, com mensagem `Pedido em devolução`. `Missing` e atribuições posteriores não devem alterar a idade.

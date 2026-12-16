@@ -1,5 +1,12 @@
 # CHANGELOG — SPX AGING
 
+## Módulo 0.1.2 — 16/12/2026
+
+- Ordenação por aging decrescente (mais dias/horas/minutos primeiro) em tabela e cópia TSV, independentemente da ordem colada.
+- Ordenação numérica por timestamp do primeiro Single. Indisponíveis no final e empates mantêm ordem original.
+- Renderização DOM reordenada só ao fim da pesquisa para evitar custo em lotes de até 2.000 BRs. Cópia sempre ordenada, mesmo durante consulta parcial.
+- 55 testes locais passaram; validação SPX real pendente. Loader e ícone AG intocados (1.0.1).
+
 ## 0.1.1 / Loader 1.0.1 — 16/12/2026
 
 - Primeiro Single Return reconhecido pelo status de retorno ou mensagem comprovada, sem contar Missing, Mass ou outro Hub.

@@ -1,7 +1,7 @@
-/* SPX-AGING-CORE:0.1.1 — regras puras, sem chamadas de rede. */
+/* SPX-AGING-CORE:0.1.2 — regras puras, sem chamadas de rede. */
 (() => {
   'use strict';
-  const VERSION = '0.1.1';
+  const VERSION = '0.1.2';
   const VERSION_KEY = '__SPX_AGING_CORE__';
   if (globalThis[VERSION_KEY]?.version === VERSION) return;
 
@@ -177,14 +177,33 @@
     return '';
   }
 
+
+  // Aging maior vem primeiro: comparar timestamps reais, não os textos "Xd Yh Zmin".
+  // A ordenação retorna nova lista, não muda a ordem original da pesquisa.
+  function sortByAging(rows, nowMs = Date.now()) {
+    const nowSeconds = Math.floor(nowMs / 1000);
+    return (Array.isArray(rows) ? rows : [])
+      .map((row, originalIndex) => ({row, originalIndex}))
+      .sort((a, b) => {
+        const aTime = Number(a.row?.timestamp);
+        const bTime = Number(b.row?.timestamp);
+        const aValid = Number.isFinite(aTime) && aTime > 0 && aTime <= nowSeconds;
+        const bValid = Number.isFinite(bTime) && bTime > 0 && bTime <= nowSeconds;
+        if (aValid !== bValid) return aValid ? -1 : 1;
+        if (aValid && bValid && aTime !== bTime) return aTime - bTime;
+        return a.originalIndex - b.originalIndex;
+      })
+      .map(item => item.row);
+  }
+
   function copyTSV(rows, nowMs = Date.now()) {
-    return rows.map(row => [row.br, agingFrom(row.timestamp, nowMs), row.city || '']
+    return sortByAging(rows, nowMs).map(row => [row.br, agingFrom(row.timestamp, nowMs), row.city || '']
       .map(value => String(value ?? '').replace(/[\r\n\t]+/g, ' ').trim()).join('\t')).join('\n');
   }
 
   const api = Object.freeze({version: VERSION, normalize, parseBRs, routeTimestamp, eventTimestamp,
     flattenTracking, isNormalHubReceipt, isReturnHubReceipt, isSingle, matchesHub, firstHubSingle,
-    agingFrom, formatReceived, buyerCity, copyTSV});
+    agingFrom, formatReceived, buyerCity, sortByAging, copyTSV});
   globalThis[VERSION_KEY] = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

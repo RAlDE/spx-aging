@@ -1,9 +1,9 @@
-/* SPX-AGING:0.1.1 — interface interna ao SPX, somente consultas GET. */
+/* SPX-AGING:0.1.2 — interface interna ao SPX, somente consultas GET. */
 (() => {
   'use strict';
   const EXISTING_KEY = '__SPX_AGING_PANEL__';
   const C = globalThis.__SPX_AGING_CORE__;
-  if (!C || C.version !== '0.1.1') {
+  if (!C || C.version !== '0.1.2') {
     console.warn('[SPX-AGING] Módulo core indisponível ou incompatível.');
     return;
   }
@@ -42,9 +42,9 @@
       @media(max-width:700px){.tools{grid-template-columns:1fr}th,td{font-size:10px;padding:6px}}
     </style>
     <div class="shell" id="shell">
-      <header id="drag"><b>SPX AGING</b><small>v0.1.1</small><span class="grow"></span><button id="collapse" title="Minimizar">−</button><button id="hide" title="Ocultar">×</button></header>
+      <header id="drag"><b>SPX AGING</b><small>v0.1.2</small><span class="grow"></span><button id="collapse" title="Minimizar">−</button><button id="hide" title="Ocultar">×</button></header>
       <div class="main">
-        <div class="hint">Cole os BRs. O aging começa no <b>primeiro Single</b> do Hub escolhido (normal ou retorno) — não no segundo recebimento do dia.</div>
+        <div class="hint">Cole os BRs. O aging começa no <b>primeiro Single</b> do Hub escolhido (normal ou retorno). <b>Resultados e cópia: maior aging primeiro.</b></div>
         <textarea id="brs" placeholder="BR261234567890A&#10;BR261234567890B&#10;..." spellcheck="false" aria-label="Lista de BRs"></textarea>
         <div class="tools">
           <div><label for="hub">ID do LM Hub</label><input id="hub" type="text" value="5459" inputmode="numeric" maxlength="9" title="Estação do recebimento: 5459 para Itajaí/Espinheiros" /></div>
@@ -58,7 +58,7 @@
         </div>
         <div class="stats" id="stats">Nenhuma pesquisa iniciada.</div>
         <div class="feedback" id="feedback" role="status"></div>
-        <div class="list"><table><thead><tr><th>BR</th><th>1º Single no Hub</th><th>Aging</th><th>Cidade</th><th>Situação</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <div class="list"><table><thead><tr><th>BR</th><th>1º Single no Hub</th><th>Aging ↓</th><th>Cidade</th><th>Situação</th></tr></thead><tbody id="rows"></tbody></table></div>
         <div class="notice">Consulta apenas os dados permitidos à sua sessão SPX. Não envia planilhas, não altera pedidos nem modifica cookies. Cidade aparece somente se um campo confiável estiver disponível. Máximo: 2.000 BRs; até 4 consultas simultâneas. Uso e volume devem ser autorizados.</div>
         <div class="footer"><span>Fuso: America/Sao_Paulo • Idade atualizada a cada minuto</span><span>Resultados apenas nesta aba, até recarregar</span></div>
       </div>
@@ -88,6 +88,13 @@
       row.elements = {tr,cells};fragment.append(tr);
     }
     $('rows').replaceChildren(fragment);
+    filterResults();
+  }
+  function sortDisplayedRows() {
+    // Só reorganiza as linhas ao fim da consulta: evita movimentar milhares
+    // de elementos DOM a cada conclusão dos quatro workers.
+    const ordered = C.sortByAging(state.rows, NOW());
+    $('rows').replaceChildren(...ordered.map(row => row.elements?.tr).filter(Boolean));
     filterResults();
   }
   function drawRow(row) {
@@ -163,7 +170,7 @@
     if (p.invalid.length) {setFeedback('Existem '+p.invalid.length+' entradas inválidas (ex.: '+p.invalid.slice(0,3).join(', ')+'). Corrija antes de pesquisar.');return;}
     const hub=$('hub').value.trim();
     if (!/^\d{1,9}$/.test(hub)) {setFeedback('Informe o ID numérico do LM Hub.');return;}
-    // Preserva primeira ocorrência do BR na entrada e a ordem original na saída.
+    // Preserva deduplicação/ordem do input; a exibição e a cópia são ordenadas pelo aging.
     state.rows=p.ids.map(br=>({br, timestamp:0,city:'',status:'Pendente'}));
     state.done=0;state.cityCount=0;state.noReceipt=0;state.stop=false;
     const current=++state.generation;
@@ -192,6 +199,7 @@
     try { await Promise.all(Array.from({length:Math.min(4,state.rows.length)},worker)); }
     finally {
       const stopped=state.stop;
+      sortDisplayedRows();
       setBusy(false);
       $('stop').disabled=true;
       if(!stopped)setFeedback('Pesquisa concluída: '+state.done+' / '+state.rows.length+' BRs.');
@@ -201,7 +209,7 @@
   async function copyResults() {
     if (!state.rows.length) return;
     const content=C.copyTSV(state.rows,NOW());
-    try { await navigator.clipboard.writeText(content);setFeedback('Copiados '+state.rows.length+' BRs: BR, Aging, Cidade (sem cabeçalho).'); }
+    try { await navigator.clipboard.writeText(content);setFeedback('Copiados '+state.rows.length+' BRs por aging decrescente: BR, Aging, Cidade (sem cabeçalho).'); }
     catch(error) {
       const input=document.createElement('textarea');input.value=content;
       document.body.append(input); input.select();
@@ -216,7 +224,7 @@
   $('clear').addEventListener('click',()=>{state.rows=[];state.done=0;state.noReceipt=0;state.cityCount=0;$('brs').value='';$('filter').value='';$('rows').replaceChildren();renderStats();setFeedback('Dados locais limpos.');$('copy').disabled=true;});
   $('collapse').addEventListener('click',()=>{const collapsed=$('shell').classList.toggle('collapsed');$('collapse').textContent=collapsed?'+':'−';});
   $('hide').addEventListener('click',()=>{host.style.display='none';});
-  globalThis[EXISTING_KEY]={open(){host.style.display='block';$('shell').classList.remove('collapsed');$('collapse').textContent='−';},version:'0.1.1'};
+  globalThis[EXISTING_KEY]={open(){host.style.display='block';$('shell').classList.remove('collapsed');$('collapse').textContent='−';},version:'0.1.2'};
   // Evita mover a caixa além da tela e preserva os campos dos outros módulos.
   let drag=null;
   $('drag').addEventListener('pointerdown',event=>{
